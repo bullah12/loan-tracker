@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Shared ledger — Squared</title>
+<style>
+  :root {
+    --bg: #fbfdf7; --card: #ffffff; --text: #1a1c19; --muted: #6b7069;
+    --positive: #2e7d32; --negative: #c62828; --line: #e4e7e0; --accent: #1b5e20;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111411; --card: #1c1f1c; --text: #e2e4de; --muted: #9aa096;
+      --positive: #81c784; --negative: #e57373; --line: #2c302b; --accent: #a5d6a7;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.45;
+  }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 16px 16px 64px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin-bottom: 16px; }
+  h1 { font-size: 1.05rem; font-weight: 600; color: var(--muted); margin: 0 0 4px; }
+  .statement { font-size: 1.5rem; font-weight: 700; margin: 0; }
+  .statement.positive { color: var(--positive); }
+  .statement.negative { color: var(--negative); }
+  .updated { color: var(--muted); font-size: .8rem; margin-top: 6px; }
+  ul.txs { list-style: none; margin: 0; padding: 0; }
+  ul.txs li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  ul.txs li:last-child { border-bottom: none; }
+  .tx-main { flex: 1; }
+  .tx-label { font-weight: 600; }
+  .tx-sub { color: var(--muted); font-size: .85rem; }
+  .tx-amount { font-weight: 700; white-space: nowrap; }
+  .tx-amount.plus { color: var(--positive); }
+  .tx-amount.minus { color: var(--negative); }
+  button {
+    font: inherit; border: none; border-radius: 10px; padding: 10px 16px; cursor: pointer;
+    background: var(--accent); color: var(--bg); font-weight: 600;
+  }
+  button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--line); }
+  button.tiny { padding: 4px 10px; font-size: .78rem; }
+  textarea, input[type="text"] {
+    width: 100%; font: inherit; padding: 10px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--text);
+  }
+  .responses .item { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
+  .responses .item:last-child { border-bottom: none; }
+  .badge { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  .badge.dispute { color: var(--negative); }
+  .badge.confirm { color: var(--positive); }
+  .badge.comment { color: var(--muted); }
+  .hidden { display: none; }
+  .center { text-align: center; color: var(--muted); padding: 48px 0; }
+  .footer { text-align: center; color: var(--muted); font-size: .78rem; margin-top: 24px; }
+  .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="loading" class="center">Loading ledger…</div>
+  <div id="gone" class="center hidden">
+    This ledger link is no longer active.<br>Ask the sender for a new one.
+  </div>
+
+  <div id="content" class="hidden">
+    <div class="card">
+      <h1 id="title">Ledger</h1>
+      <p class="statement" id="statement"></p>
+      <p class="updated" id="updated"></p>
+      <div class="row">
+        <button id="confirmBtn" class="ghost">✓ Confirm this balance is right</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h1>History</h1>
+      <ul class="txs" id="txs"></ul>
+    </div>
+
+    <div class="card">
+      <h1>Comments &amp; disputes</h1>
+      <div class="responses" id="responses"></div>
+      <div style="margin-top:12px">
+        <input type="text" id="authorInput" placeholder="Your name (optional)" maxlength="50">
+        <div style="height:8px"></div>
+        <textarea id="messageInput" rows="2" maxlength="500"
+          placeholder="Flag an entry or leave a note, e.g. “I think the $20 from March was already paid.”"></textarea>
+        <div class="row">
+          <button id="commentBtn" class="ghost">Leave a comment</button>
+          <button id="disputeBtn">Flag as dispute</button>
+        </div>
+      </div>
+    </div>
+
+    <p class="footer">
+      Live, read-only ledger shared from the Squared app.<br>
+      Comments never change the ledger — they’re shown alongside it.
+    </p>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.0/firebase-app.js";
+  import {
+    getFirestore, doc, onSnapshot, collection, addDoc, query, orderBy
+  } from "https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore.js";
+
+  // ---- Replace with your Firebase project's web config (Project settings →
+  // General → Your apps → Web app). Web API keys are public identifiers;
+  // access control lives in firestore.rules.
+  const firebaseConfig = {
+    apiKey: "REPLACE_ME",
+    authDomain: "REPLACE_ME.firebaseapp.com",
+    projectId: "REPLACE_ME",
+    appId: "REPLACE_ME",
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  // Token comes from the path: /ledger/{token} (hosting rewrite) with a
+  // ?t= fallback for local file testing.
+  const token = location.pathname.split("/").filter(Boolean).pop() ||
+    new URLSearchParams(location.search).get("t");
+
+  const $ = (id) => document.getElementById(id);
+  let currentBalanceMinor = 0;
+  let currencyCode = "USD";
+
+  const money = (minor) => new Intl.NumberFormat(undefined, {
+    style: "currency", currency: currencyCode,
+  }).format(Math.abs(minor) / 100);
+
+  const dateFmt = (millis) => new Date(millis).toLocaleDateString(undefined, {
+    year: "numeric", month: "short", day: "numeric",
+  });
+
+  const DIRECTION = {
+    I_LENT:        { label: (o, c) => `${o} lent ${c}`,        sign: +1 },
+    I_BORROWED:    { label: (o, c) => `${c} lent ${o}`,        sign: -1 },
+    THEY_REPAID_ME:{ label: (o, c) => `${c} paid ${o} back`,   sign: -1 },
+    I_REPAID_THEM: { label: (o, c) => `${o} paid ${c} back`,   sign: +1 },
+  };
+
+  function render(data) {
+    const owner = data.ownerName || "Owner";
+    const contact = data.contactName || "Contact";
+    currentBalanceMinor = data.balanceMinor || 0;
+    currencyCode = data.currencyCode || "USD";
+
+    $("title").textContent = `${owner} & ${contact}`;
+    const st = $("statement");
+    if (currentBalanceMinor > 0) {
+      st.textContent = `${contact} owes ${owner} ${money(currentBalanceMinor)}`;
+      st.className = "statement positive";
+    } else if (currentBalanceMinor < 0) {
+      st.textContent = `${owner} owes ${contact} ${money(currentBalanceMinor)}`;
+      st.className = "statement negative";
+    } else {
+      st.textContent = `${owner} and ${contact} are all squared up`;
+      st.className = "statement";
+    }
+    $("updated").textContent =
+      `Updates live · last change ${new Date(data.updatedAt).toLocaleString()}`;
+
+    const list = $("txs");
+    list.innerHTML = "";
+    const txs = [...(data.transactions || [])].reverse(); // most recent first
+    if (txs.length === 0) {
+      list.innerHTML = '<li><span class="tx-sub">No entries yet.</span></li>';
+    }
+    for (const tx of txs) {
+      const dir = DIRECTION[tx.direction] || DIRECTION.I_LENT;
+      const li = document.createElement("li");
+      li.id = `tx-${tx.id}`;
+      const main = document.createElement("div");
+      main.className = "tx-main";
+      const label = document.createElement("div");
+      label.className = "tx-label";
+      label.textContent = dir.label(owner, contact);
+      const sub = document.createElement("div");
+      sub.className = "tx-sub";
+      sub.textContent = [dateFmt(tx.date), tx.category, tx.note]
+        .filter(Boolean).join(" · ");
+      main.append(label, sub);
+      const amount = document.createElement("div");
+      amount.className = "tx-amount " + (dir.sign > 0 ? "plus" : "minus");
+      amount.textContent = money(tx.amountMinor);
+      li.append(main, amount);
+      list.append(li);
+    }
+
+    $("loading").classList.add("hidden");
+    $("gone").classList.add("hidden");
+    $("content").classList.remove("hidden");
+  }
+
+  function renderResponses(docs) {
+    const box = $("responses");
+    box.innerHTML = docs.length ? "" :
+      '<div class="tx-sub">Nothing yet. Anything look off? Say so below.</div>';
+    for (const d of docs) {
+      const r = d.data();
+      const item = document.createElement("div");
+      item.className = "item";
+      const badge = document.createElement("span");
+      badge.className = `badge ${r.type}`;
+      badge.textContent = r.type === "confirm" ? "balance confirmed" : r.type;
+      const body = document.createElement("div");
+      if (r.type === "confirm") {
+        body.textContent =
+          `${r.author || "They"} confirmed the balance of ${money(r.balanceMinor || 0)}`;
+      } else {
+        body.textContent = `${r.author ? r.author + ": " : ""}${r.message || ""}`;
+      }
+      const when = document.createElement("div");
+      when.className = "tx-sub";
+      when.textContent = new Date(r.createdAt).toLocaleString();
+      item.append(badge, body, when);
+      box.append(item);
+    }
+  }
+
+  if (!token) {
+    $("loading").classList.add("hidden");
+    $("gone").classList.remove("hidden");
+  } else {
+    const ledgerRef = doc(db, "ledgers", token);
+    onSnapshot(ledgerRef, (snap) => {
+      if (!snap.exists()) {
+        $("loading").classList.add("hidden");
+        $("content").classList.add("hidden");
+        $("gone").classList.remove("hidden");
+        return;
+      }
+      render(snap.data());
+    }, () => {
+      $("loading").classList.add("hidden");
+      $("gone").classList.remove("hidden");
+    });
+
+    const responsesRef = query(
+      collection(db, "ledgers", token, "responses"),
+      orderBy("createdAt", "desc"),
+    );
+    onSnapshot(responsesRef, (snap) => renderResponses(snap.docs), () => {});
+
+    async function post(type) {
+      const message = $("messageInput").value.trim();
+      const author = $("authorInput").value.trim();
+      if (type !== "confirm" && !message) return;
+      const payload = { type, createdAt: Date.now() };
+      if (message && type !== "confirm") payload.message = message;
+      if (author) payload.author = author;
+      if (type === "confirm") payload.balanceMinor = currentBalanceMinor;
+      try {
+        await addDoc(collection(db, "ledgers", token, "responses"), payload);
+        $("messageInput").value = "";
+      } catch (e) {
+        alert("Couldn't send — please try again.");
+      }
+    }
+
+    $("commentBtn").addEventListener("click", () => post("comment"));
+    $("disputeBtn").addEventListener("click", () => post("dispute"));
+    $("confirmBtn").addEventListener("click", () => post("confirm"));
+  }
+</script>
+</body>
+</html>
