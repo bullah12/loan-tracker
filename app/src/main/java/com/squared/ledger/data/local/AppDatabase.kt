@@ -11,7 +11,7 @@ import com.squared.ledger.data.local.entity.TransactionEntity
 @Database(
     entities = [ContactEntity::class, TransactionEntity::class],
     version = 1,
-    exportSchema = true,
+    exportSchema = false,
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {

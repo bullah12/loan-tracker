@@ -98,8 +98,8 @@ class LedgerSyncService @Inject constructor(
         private const val LEDGERS = "ledgers"
 
         /**
-         * Replace with your Firebase Hosting domain (see web/README section in
-         * the repo README). The hosting rewrite maps /ledger/** to the viewer
+         * Replace with your Firebase Hosting domain (see the repo README).
+         * The hosting rewrite maps every /ledger/{token} path to the viewer
          * page, which reads the token from the path.
          */
         const val SHARE_BASE_URL = "https://squared-ledger.web.app"
