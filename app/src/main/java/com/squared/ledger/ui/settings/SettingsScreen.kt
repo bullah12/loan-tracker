@@ -21,10 +21,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.FileUpload
-import androidx.compose.material.icons.filled.HelpOutline
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material3.AlertDialog
@@ -103,7 +103,7 @@ fun SettingsScreen(
             ) { toast("Backup requires Firebase to be configured.") },
         ),
         "Support" to listOf(
-            SettingsRow(Icons.Default.HelpOutline, "Help center") {
+            SettingsRow(Icons.AutoMirrored.Filled.HelpOutline, "Help center") {
                 toast("Help center is coming soon.")
             },
             SettingsRow(Icons.Default.Info, "About Squared", "v0.1.0"),
@@ -220,7 +220,7 @@ private fun ProfileCard(name: String, onClick: () -> Unit) {
                 modifier = Modifier.padding(top = 2.dp),
             )
         }
-        Icon(Icons.Default.KeyboardArrowRight, contentDescription = null, tint = colors.textMuted)
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = colors.textMuted)
     }
 }
 
