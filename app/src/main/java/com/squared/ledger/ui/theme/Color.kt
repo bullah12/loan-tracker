@@ -2,34 +2,62 @@ package com.squared.ledger.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Balance colors: green = owed to me, red = I owe.
-val PositiveGreen = Color(0xFF2E7D32)
-val PositiveGreenDark = Color(0xFF81C784)
-val NegativeRed = Color(0xFFC62828)
-val NegativeRedDark = Color(0xFFE57373)
+/**
+ * Squared design tokens (dark, fixed). Hex values are the sRGB conversions of
+ * the OKLCH values in the design handoff. The app renders a single considered
+ * dark theme, so there is no light palette here.
+ */
 
-// Avatar palette — index stored on the contact (LedgerRepository.AVATAR_PALETTE_SIZE).
+// -- Surfaces --------------------------------------------------------------
+/** App background — oklch(15% 0.006 160). */
+val SquaredBackground = Color(0xFF0E1210)
+
+/** Primary card surface — oklch(20% 0.01 160). */
+val SquaredCardSurface = Color(0xFF191E1B)
+
+/** Nested / list-row surface (card surface at ~60% over the background). */
+val SquaredNestedSurface = Color(0x99191E1B)
+
+/** Small icon-swatch / control background — oklch(21–27% 0.01 160). */
+val SquaredSwatch = Color(0xFF2B322E)
+
+/** Hairline card border — oklch(32% 0.01 160) drawn at 50% alpha. */
+val SquaredCardBorder = Color(0xFF3A423E)
+
+// -- Text ------------------------------------------------------------------
+val SquaredTextPrimary = Color(0xFFF5F6F4)   // oklch(97% 0.004 160)
+val SquaredTextSecondary = Color(0xFF9CA39E) // oklch(65% 0.01 160)
+val SquaredTextMuted = Color(0xFF7C837E)     // oklch(57% 0.01 160)
+
+// -- Semantic --------------------------------------------------------------
+/** Accent: owed-to-you / positive / active nav. */
+val SquaredAccent = Color(0xFF3DDC97)
+
+/** Text/icon color to sit on top of the accent fill. */
+val SquaredOnAccent = Color(0xFF0B1410)
+
+/** Negative: you-owe / destructive — oklch(72% 0.15 25). */
+val SquaredNegative = Color(0xFFE8735C)
+
+/** Translucent accent wash used behind the "Owes you" status pill. */
+val SquaredAccentWash = Color(0x263DDC97)
+
+/** Translucent negative wash used behind the "You owe" status pill. */
+val SquaredNegativeWash = Color(0x26E8735C)
+
+// -- Avatar palette --------------------------------------------------------
+// Index stored on the contact (LedgerRepository.AVATAR_PALETTE_SIZE = 8), all
+// roughly oklch(68% 0.13 <hue>): light, mid-chroma fills that carry dark text.
 val AvatarColors = listOf(
-    Color(0xFF6750A4),
-    Color(0xFF00696D),
-    Color(0xFF8B5000),
-    Color(0xFF984061),
-    Color(0xFF2E6C2A),
-    Color(0xFF00639A),
-    Color(0xFF7D5260),
-    Color(0xFF5B5891),
+    Color(0xFFB98FE0), // purple  (hue 300)
+    Color(0xFF8FAEE8), // blue    (hue 250)
+    Color(0xFFCBA968), // amber   (hue 75)
+    Color(0xFFE091A6), // pink    (hue 0)
+    Color(0xFF7CC7B0), // teal    (hue 175)
+    Color(0xFFE0A17C), // coral   (hue 45)
+    Color(0xFF9B9BE0), // indigo  (hue 285)
+    Color(0xFF7EC0D8), // sky     (hue 220)
 )
 
-val LightPrimary = Color(0xFF1B5E20)
-val LightOnPrimary = Color(0xFFFFFFFF)
-val LightPrimaryContainer = Color(0xFFA5D6A7)
-val LightBackground = Color(0xFFFBFDF7)
-val LightSurface = Color(0xFFFBFDF7)
-val LightSurfaceVariant = Color(0xFFE0E4DB)
-
-val DarkPrimary = Color(0xFF81C784)
-val DarkOnPrimary = Color(0xFF0A3910)
-val DarkPrimaryContainer = Color(0xFF2E5231)
-val DarkBackground = Color(0xFF111411)
-val DarkSurface = Color(0xFF111411)
-val DarkSurfaceVariant = Color(0xFF3F443D)
+/** Text color drawn on top of an avatar fill (near-black, per the design). */
+val AvatarOnColor = Color(0xFF0E1210)

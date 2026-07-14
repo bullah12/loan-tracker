@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import com.squared.ledger.data.local.entity.TransactionEntity
+import com.squared.ledger.data.model.TransactionWithContact
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -13,6 +14,28 @@ interface TransactionDao {
 
     @Query("SELECT * FROM transactions WHERE contactId = :contactId ORDER BY date DESC, createdAt DESC")
     fun observeForContact(contactId: String): Flow<List<TransactionEntity>>
+
+    /** Cross-contact feed: every non-archived contact's transactions, newest first. */
+    @Query(
+        """
+        SELECT t.*, c.name AS contactName, c.colorIndex AS contactColorIndex
+        FROM transactions t
+        JOIN contacts c ON c.id = t.contactId
+        WHERE c.archived = 0
+        ORDER BY t.date DESC, t.createdAt DESC
+        """
+    )
+    fun observeAllWithContact(): Flow<List<TransactionWithContact>>
+
+    @Query(
+        """
+        SELECT t.*, c.name AS contactName, c.colorIndex AS contactColorIndex
+        FROM transactions t
+        JOIN contacts c ON c.id = t.contactId
+        WHERE t.id = :id
+        """
+    )
+    fun observeWithContact(id: String): Flow<TransactionWithContact?>
 
     @Query("SELECT * FROM transactions WHERE contactId = :contactId ORDER BY date ASC, createdAt ASC")
     suspend fun getForContactChronological(contactId: String): List<TransactionEntity>

@@ -4,43 +4,62 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.squared.ledger.ui.theme.AvatarColors
+import com.squared.ledger.ui.theme.AvatarOnColor
 import com.squared.ledger.ui.theme.LocalBalanceColors
 import com.squared.ledger.util.Format
 
+/**
+ * Initials avatar. Circular on people/detail; a rounded square in the Activity
+ * feed. The fill is the contact's palette hue and the initial is drawn in
+ * near-black to match the design's high-contrast chips.
+ */
 @Composable
-fun ContactAvatar(name: String, colorIndex: Int, size: Dp = 44.dp) {
+fun ContactAvatar(
+    name: String,
+    colorIndex: Int,
+    modifier: Modifier = Modifier,
+    size: Dp = 44.dp,
+    shape: Shape = CircleShape,
+) {
     val color = AvatarColors[colorIndex % AvatarColors.size]
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(size)
-            .clip(CircleShape)
+            .clip(shape)
             .background(color),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = name.trim().take(1).uppercase().ifEmpty { "?" },
-            color = Color.White,
+            color = AvatarOnColor,
             fontWeight = FontWeight.Bold,
-            style = MaterialTheme.typography.titleMedium,
+            fontSize = (size.value * 0.36f).sp,
         )
     }
 }
 
+/** Rounded-square avatar variant used by the Activity feed rows. */
+@Composable
+fun ContactAvatarSquare(name: String, colorIndex: Int, size: Dp = 38.dp) =
+    ContactAvatar(name, colorIndex, size = size, shape = RoundedCornerShape(12.dp))
+
 /**
- * Renders a net balance in the semantic color: green when they owe me
- * (positive), red when I owe them (negative), muted when settled.
+ * Renders a net balance in the semantic color: accent when they owe me
+ * (positive), coral when I owe them (negative), muted when settled.
  */
 @Composable
 fun BalanceText(
@@ -57,7 +76,7 @@ fun BalanceText(
     Text(
         text = Format.moneyAbs(balanceMinor),
         color = color,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Bold,
         style = style,
         textAlign = TextAlign.End,
         modifier = modifier,

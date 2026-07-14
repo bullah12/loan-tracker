@@ -16,6 +16,16 @@ object Format {
     /** Like [money] but always on the absolute value ("owes you $12.50"). */
     fun moneyAbs(minor: Long): String = money(abs(minor))
 
+    /** Signed amount for feeds/detail: "+$50.00" / "-$18.50" / "$0.00". */
+    fun signedMoney(minor: Long): String {
+        val prefix = when {
+            minor > 0 -> "+"
+            minor < 0 -> "-"
+            else -> ""
+        }
+        return prefix + moneyAbs(minor)
+    }
+
     /**
      * Parses free-typed amount input ("12", "12.5", "12.50") into minor
      * units, or null if not a valid positive amount.
@@ -46,6 +56,18 @@ object Format {
             today -> "Today"
             today.minusDays(1) -> "Yesterday"
             else -> date.format(shortDayFormatter)
+        }
+    }
+
+    /** Day-group header for the Activity feed: "Today, Jul 14" / "Jul 11". */
+    fun dateHeader(epochMillis: Long): String {
+        val date = toLocalDate(epochMillis)
+        val today = LocalDate.now()
+        val label = date.format(shortDayFormatter)
+        return when (date) {
+            today -> "Today, $label"
+            today.minusDays(1) -> "Yesterday, $label"
+            else -> label
         }
     }
 

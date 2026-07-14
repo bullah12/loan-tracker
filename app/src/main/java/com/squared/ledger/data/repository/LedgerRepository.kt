@@ -7,6 +7,7 @@ import com.squared.ledger.data.local.entity.ContactEntity
 import com.squared.ledger.data.local.entity.TransactionEntity
 import com.squared.ledger.data.model.ContactWithBalance
 import com.squared.ledger.data.model.TransactionDirection
+import com.squared.ledger.data.model.TransactionWithContact
 import com.squared.ledger.data.remote.LedgerSyncService
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -46,11 +47,22 @@ class LedgerRepository @Inject constructor(
     fun observeTransactions(contactId: String): Flow<List<TransactionEntity>> =
         transactionDao.observeForContact(contactId)
 
+    /** Cross-contact activity feed (newest first). */
+    fun observeAllTransactions(): Flow<List<TransactionWithContact>> =
+        transactionDao.observeAllWithContact()
+
+    /** A single transaction plus its contact's display fields. */
+    fun observeTransaction(id: String): Flow<TransactionWithContact?> =
+        transactionDao.observeWithContact(id)
+
     suspend fun searchContacts(query: String): List<ContactEntity> =
         contactDao.search(query)
 
     suspend fun getTransaction(id: String): TransactionEntity? =
         transactionDao.getById(id)
+
+    suspend fun getContact(id: String): ContactEntity? =
+        contactDao.getById(id)
 
     // ---- Contact mutations -------------------------------------------------
 

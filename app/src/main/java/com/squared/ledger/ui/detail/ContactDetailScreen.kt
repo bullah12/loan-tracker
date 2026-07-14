@@ -62,7 +62,7 @@ import com.squared.ledger.util.Format
 fun ContactDetailScreen(
     onBack: () -> Unit,
     onAddFor: (contactId: String) -> Unit,
-    onEditTransaction: (txId: String) -> Unit,
+    onOpenTransaction: (txId: String) -> Unit,
     viewModel: ContactDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -192,7 +192,7 @@ fun ContactDetailScreen(
                 items(state.transactions, key = { it.id }) { tx ->
                     TransactionRow(
                         tx = tx,
-                        onClick = { onEditTransaction(tx.id) },
+                        onClick = { onOpenTransaction(tx.id) },
                         onDelete = { viewModel.deleteTransaction(tx) },
                     )
                 }
