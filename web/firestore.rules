@@ -1,0 +1,38 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // A ledger document's ID is a 20-char unguessable random token — knowing
+    // the token IS the read capability (same model as a private share link).
+    match /ledgers/{token} {
+      // Anyone with the link can read; only the owning (anonymous) app user
+      // can create/update/delete their own ledger snapshots.
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.resource.data.ownerUid == request.auth.uid;
+      allow update: if request.auth != null
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == request.auth.uid;
+      allow delete: if request.auth != null
+        && resource.data.ownerUid == request.auth.uid;
+
+      // Disputes/comments/confirmations from the link viewer. Append-only:
+      // visitors can add but never edit or remove anything, and nothing here
+      // can touch the ledger itself.
+      match /responses/{responseId} {
+        allow read: if true;
+        allow create: if request.resource.data.keys().hasOnly(
+            ['type', 'txId', 'message', 'balanceMinor', 'author', 'createdAt']
+          )
+          && request.resource.data.type in ['dispute', 'comment', 'confirm']
+          && (!('message' in request.resource.data)
+              || request.resource.data.message is string
+              && request.resource.data.message.size() <= 500)
+          && (!('author' in request.resource.data)
+              || request.resource.data.author is string
+              && request.resource.data.author.size() <= 50);
+        allow update, delete: if false;
+      }
+    }
+  }
+}

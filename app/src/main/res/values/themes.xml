@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Squared is a single, fixed dark theme, so the base app theme is dark
+         regardless of the system light/dark setting. This avoids a light flash
+         on cold start and keeps the status-bar icons light. -->
+    <style name="Theme.Squared" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/squared_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
